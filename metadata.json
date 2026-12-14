@@ -1,0 +1,6 @@
+{
+  "name": "DraftProof DIY Window Guide",
+  "description": "Interactive DIY window insulation and draft-proofing manual with 55 step-by-step methods, technical diagrams, cost estimator, and video resources.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
