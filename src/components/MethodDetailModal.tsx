@@ -104,7 +104,7 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('prev')}
-              aria-label="Previous method"
+              aria-label="Föregående metod"
               className="rounded-lg border border-stone-300 bg-white p-2 text-stone-700 hover:bg-stone-100 cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -112,7 +112,7 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('next')}
-              aria-label="Next method"
+              aria-label="Nästa metod"
               className="rounded-lg border border-stone-300 bg-white p-2 text-stone-700 hover:bg-stone-100 cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -120,7 +120,7 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close instructions"
+              aria-label="Stäng instruktioner"
               className="rounded-lg border border-stone-300 bg-white p-2 text-stone-700 hover:bg-stone-100 cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -136,11 +136,6 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
               <p className="text-sm text-stone-700 leading-relaxed">
                 {method.summary[language]}
               </p>
-              {language === 'en' && (
-                <p className="mt-1.5 text-xs text-stone-500">
-                  Swedish guide term: <span className="font-medium text-stone-700">{method.title.sv}</span>
-                </p>
-              )}
             </div>
             <div className="flex flex-col justify-between gap-2.5 border-t md:border-t-0 md:border-l border-stone-100 pt-3 md:pt-0 md:pl-4 text-xs">
               <div className="flex items-baseline justify-between gap-2">
@@ -213,7 +208,7 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
                 <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
                   <div>
-                    <span className="font-semibold">Safety Note: </span>
+                    <span className="font-semibold">Säkerhetsnotis: </span>
                     {method.safetyNote}
                   </div>
                 </div>

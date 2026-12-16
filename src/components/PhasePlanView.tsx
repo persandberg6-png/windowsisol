@@ -122,7 +122,7 @@ export const PhasePlanView: React.FC<PhasePlanViewProps> = ({
               <div className="inline-flex items-center rounded-lg border border-stone-300 bg-stone-50">
                 <button
                   type="button"
-                  aria-label="Decrease window count"
+                  aria-label="Minska antal fönster"
                   onClick={() => onChangeWindowCount(Math.max(1, windowCount - 1))}
                   className="p-2 text-stone-700 hover:bg-stone-200 rounded-l-lg cursor-pointer"
                 >
@@ -136,7 +136,7 @@ export const PhasePlanView: React.FC<PhasePlanViewProps> = ({
                 </span>
                 <button
                   type="button"
-                  aria-label="Increase window count"
+                  aria-label="Öka antal fönster"
                   onClick={() => onChangeWindowCount(Math.min(30, windowCount + 1))}
                   className="p-2 text-stone-700 hover:bg-stone-200 rounded-r-lg cursor-pointer"
                 >
@@ -199,8 +199,8 @@ export const PhasePlanView: React.FC<PhasePlanViewProps> = ({
                               onClick={() => onToggleCompleted(item.id)}
                               aria-label={
                                 done
-                                  ? `Mark ${item.title[language]} incomplete`
-                                  : `Mark ${item.title[language]} completed`
+                                  ? `Markera ${item.title[language]} som oklar`
+                                  : `Markera ${item.title[language]} som klar`
                               }
                               className="mt-0.5 text-[#134E4A] shrink-0 cursor-pointer"
                             >

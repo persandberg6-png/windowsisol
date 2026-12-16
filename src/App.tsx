@@ -20,7 +20,7 @@ import {
   sortMethods,
 } from './utils/planner';
 
-const STORAGE_KEY = 'draftproof_diy_plan_v1';
+const STORAGE_KEY = 'draftproof_diy_plan_sv_v1';
 
 const DEFAULT_FILTERS: FilterState = {
   category: 'all',
@@ -51,7 +51,7 @@ function loadPersistedState(): PersistedState {
           typeof parsed.windowCount === 'number' && parsed.windowCount >= 1
             ? parsed.windowCount
             : 4,
-        language: parsed.language === 'sv' ? 'sv' : 'en',
+        language: 'sv',
         currency:
           parsed.currency === 'USD' || parsed.currency === 'EUR' ? parsed.currency : 'SEK',
       };
@@ -63,7 +63,7 @@ function loadPersistedState(): PersistedState {
     planIds: PHASE_PLAN[0].includedIds,
     completedIds: [],
     windowCount: 4,
-    language: 'en',
+    language: 'sv',
     currency: 'SEK',
   };
 }
@@ -71,7 +71,7 @@ function loadPersistedState(): PersistedState {
 export default function App() {
   const initial = useMemo(() => loadPersistedState(), []);
 
-  const [language, setLanguage] = useState<Language>(initial.language);
+  const language: Language = 'sv';
   const [currency, setCurrency] = useState<Currency>(initial.currency);
   const [planIds, setPlanIds] = useState<string[]>(initial.planIds);
   const [completedIds, setCompletedIds] = useState<string[]>(initial.completedIds);
@@ -186,7 +186,6 @@ export default function App() {
           methods={visibleMethods}
           categoryCounts={categoryCounts}
           planIds={planIds}
-          onChangeLanguage={setLanguage}
           onChangeCurrency={setCurrency}
           onUpdateFilters={handleUpdateFilters}
           onChangeSort={setSortBy}

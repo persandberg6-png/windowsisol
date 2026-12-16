@@ -18,7 +18,6 @@ interface MethodCatalogProps {
   methods: WindowMethod[];
   categoryCounts: Record<string, number>;
   planIds: string[];
-  onChangeLanguage: (lang: Language) => void;
   onChangeCurrency: (curr: Currency) => void;
   onUpdateFilters: (patch: Partial<FilterState>) => void;
   onChangeSort: (sort: 'default' | 'roi' | 'cost-asc' | 'difficulty') => void;
@@ -35,7 +34,6 @@ export const MethodCatalog: React.FC<MethodCatalogProps> = ({
   methods,
   categoryCounts,
   planIds,
-  onChangeLanguage,
   onChangeCurrency,
   onUpdateFilters,
   onChangeSort,
@@ -118,36 +116,10 @@ export const MethodCatalog: React.FC<MethodCatalogProps> = ({
             </option>
           </select>
 
-          {/* Language Switch */}
+          {/* Valutaväxling */}
           <div
             role="group"
-            aria-label="Language toggle"
-            className="flex items-center rounded-lg border border-stone-300 bg-stone-100 p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeLanguage('en')}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                language === 'en' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeLanguage('sv')}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                language === 'sv' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              SV
-            </button>
-          </div>
-
-          {/* Currency Switch */}
-          <div
-            role="group"
-            aria-label="Currency toggle"
+            aria-label="Valutaväxling"
             className="flex items-center rounded-lg border border-stone-300 bg-stone-100 p-0.5"
           >
             {(['SEK', 'USD', 'EUR'] as const).map((c) => (
@@ -337,8 +309,8 @@ export const MethodCatalog: React.FC<MethodCatalogProps> = ({
                       onClick={() => onTogglePlan(method.id)}
                       aria-label={
                         inPlan
-                          ? `Remove ${method.title[language]} from plan`
-                          : `Add ${method.title[language]} to plan`
+                          ? `Ta bort ${method.title[language]} från planen`
+                          : `Lägg till ${method.title[language]} i planen`
                       }
                       className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         inPlan
