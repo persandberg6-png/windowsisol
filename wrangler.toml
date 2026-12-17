@@ -1,13 +1,21 @@
-# Cloudflare Pages configuration for DraftProof (pages_build_output_dir = "dist")
-# After creating a D1 database in Cloudflare Dashboard -> Workers & Pages -> D1:
-#   1. Replace <YOUR_D1_DATABASE_ID> below (or bind DB in Cloudflare Pages Dashboard -> Settings -> Bindings)
-#   2. Add ADMIN_SECRET in Cloudflare Pages -> Settings -> Environment variables
+# Cloudflare Workers + Static Assets configuration for DraftProof
+# Cloudflare Workers Builds runs: npm run build -> npx wrangler deploy
+# After creating a D1 database in Cloudflare Dashboard -> Storage & Databases -> D1:
+#   1. Either bind it in Cloudflare Dashboard -> Workers & Pages -> windowsisol -> Settings -> Bindings (Variable name: DB)
+#      OR uncomment [[d1_databases]] below and paste your database_id
+#   2. Add ADMIN_SECRET in Settings -> Variables and Secrets (optional; or set a password directly in the app)
 
 name = "windowsisol"
+main = "src/worker.ts"
 compatibility_date = "2025-11-01"
-pages_build_output_dir = "dist"
 
-# Uncomment and fill in your database_id if managing bindings via wrangler.toml:
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Uncomment and fill in your database_id if managing D1 bindings via wrangler.toml:
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "draftproof-tips"
