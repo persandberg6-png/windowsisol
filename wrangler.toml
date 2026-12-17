@@ -15,8 +15,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Uncomment and fill in your database_id if managing D1 bindings via wrangler.toml:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "draftproof-tips"
-# database_id = "<YOUR_D1_DATABASE_ID>"
+[[d1_databases]]
+binding = "DB"
+database_name = "draftproof-tips"
+database_id = "8b98110f-9447-4b97-a2b6-4bbea2f5c330"
