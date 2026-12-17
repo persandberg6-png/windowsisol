@@ -17,6 +17,7 @@ interface ResourceLibraryProps {
   userSuggestions: CommunitySuggestion[];
   onJumpToCategory: (cat: CategoryId) => void;
   onOpenSuggest: (methodId?: string) => void;
+  onOpenAdmin: () => void;
   onDeleteSuggestion: (id: string) => void;
 }
 
@@ -26,6 +27,7 @@ export const ResourceLibrary: React.FC<ResourceLibraryProps> = ({
   userSuggestions,
   onJumpToCategory,
   onOpenSuggest,
+  onOpenAdmin,
   onDeleteSuggestion,
 }) => {
   return (
@@ -128,8 +130,8 @@ export const ResourceLibrary: React.FC<ResourceLibraryProps> = ({
             </h3>
             <p className="mt-1 text-sm text-stone-600 max-w-2xl">
               Hjälp andra användare genom att föreslå bättre svenska videoguider, smartare verktyg
-              eller uppdaterade butikspriser. Förslagen sparas direkt hos dig och kan skickas till
-              projektets GitHub-sida för publicering i guiden.
+              eller uppdaterade butikspriser. Tips registreras direkt i guidens databas — inget
+              GitHub-konto behövs.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -141,74 +143,90 @@ export const ResourceLibrary: React.FC<ResourceLibraryProps> = ({
               <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
               <span>Lämna tips eller videolänk</span>
             </button>
-            <a
-              href={`${GITHUB_REPO_URL}/issues`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 whitespace-nowrap"
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 whitespace-nowrap cursor-pointer"
             >
-              <span>Visa inskickade förslag</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
+              <span>Granska tips</span>
+            </button>
           </div>
         </div>
 
         {userSuggestions.length > 0 && (
           <div className="mt-5 pt-5 border-t border-stone-200">
             <p className="text-xs font-semibold text-stone-700 mb-3">
-              Dina sparade förslag & videolänkar ({userSuggestions.length})
+              Tips & videolänkar från besökare ({userSuggestions.length})
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {userSuggestions.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-lg border border-stone-200 bg-[#F8FAFC] p-4 flex flex-col justify-between gap-2.5"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[11px] font-medium text-stone-500">
-                        {getSuggestionKindLabel(item.kind)} · {resolveMethodLabel(item.methodId, allMethods)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteSuggestion(item.id)}
-                        aria-label={`Ta bort förslag ${item.title || item.note.slice(0, 20)}`}
-                        className="text-stone-400 hover:text-red-700 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    {item.title && (
-                      <h4 className="mt-1 text-sm font-semibold text-stone-900">{item.title}</h4>
-                    )}
-                    {item.url && (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#134E4A] hover:underline break-all"
-                      >
-                        <span>{item.url}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      </a>
-                    )}
-                    <p className="mt-1.5 text-xs text-stone-700 leading-relaxed">{item.note}</p>
-                  </div>
+              {userSuggestions.map((item) => {
+                const isApproved = item.status === 'approved';
+                const statusText = isApproved
+                  ? 'Publicerat i guiden'
+                  : item.syncedToServer
+                    ? 'Registrerat · inväntar granskning'
+                    : 'Sparat lokalt';
 
-                  <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 text-[11px] text-stone-500">
-                    <span>{item.author ? `Av ${item.author}` : item.createdAt}</span>
-                    <a
-                      href={buildGitHubIssueUrl(item, allMethods, GITHUB_REPO_URL)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#134E4A] hover:underline"
-                    >
-                      <span>Skicka till GitHub</span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-lg border border-stone-200 bg-[#F8FAFC] p-4 flex flex-col justify-between gap-2.5"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[11px] font-medium text-stone-500">
+                          {getSuggestionKindLabel(item.kind)} · {resolveMethodLabel(item.methodId, allMethods)}
+                        </span>
+                        {!isApproved && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteSuggestion(item.id)}
+                            aria-label={`Ta bort förslag ${item.title || item.note.slice(0, 20)}`}
+                            className="text-stone-400 hover:text-red-700 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                      {item.title && (
+                        <h4 className="mt-1 text-sm font-semibold text-stone-900">{item.title}</h4>
+                      )}
+                      {item.url && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#134E4A] hover:underline break-all"
+                        >
+                          <span>{item.url}</span>
+                          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        </a>
+                      )}
+                      <p className="mt-1.5 text-xs text-stone-700 leading-relaxed">{item.note}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200/70 text-[11px] text-stone-500">
+                      <span>
+                        {item.author ? `Av ${item.author}` : item.createdAt} ·{' '}
+                        <span className={isApproved ? 'font-semibold text-[#134E4A]' : 'text-stone-600'}>
+                          {statusText}
+                        </span>
+                      </span>
+                      {!isApproved && (
+                        <a
+                          href={buildGitHubIssueUrl(item, allMethods, GITHUB_REPO_URL)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[#134E4A] hover:underline"
+                        >
+                          <span>Skicka via GitHub</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

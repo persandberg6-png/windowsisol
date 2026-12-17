@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, MessageSquarePlus, X } from 'lucide-react';
-import { WindowMethod } from '../types/windowGuide';
+import type { WindowMethod } from '../types/windowGuide';
 import {
   buildGitHubIssueUrl,
   CommunitySuggestion,
@@ -16,7 +16,7 @@ interface SuggestionModalProps {
   initialMethodId: string;
   allMethods: WindowMethod[];
   onClose: () => void;
-  onSaveSuggestion: (suggestion: CommunitySuggestion) => void;
+  onSubmitSuggestion: (draft: SuggestionDraft) => Promise<CommunitySuggestion>;
 }
 
 const KIND_OPTIONS: { id: SuggestionKind; label: string }[] = [
@@ -30,7 +30,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
   initialMethodId,
   allMethods,
   onClose,
-  onSaveSuggestion,
+  onSubmitSuggestion,
 }) => {
   const [kind, setKind] = useState<SuggestionKind>('video');
   const [methodId, setMethodId] = useState<string>(initialMethodId || 'general');
@@ -39,6 +39,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
   const [note, setNote] = useState('');
   const [author, setAuthor] = useState('');
   const [errors, setErrors] = useState<Partial<Record<'url' | 'note' | 'title', string>>>({});
+  const [submitting, setSubmitting] = useState(false);
   const [savedItem, setSavedItem] = useState<CommunitySuggestion | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -48,6 +49,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
       setSavedItem(null);
       setErrors({});
       setCopied(false);
+      setSubmitting(false);
     }
   }, [isOpen, initialMethodId]);
 
@@ -62,7 +64,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const draft: SuggestionDraft = {
       methodId,
@@ -78,20 +80,20 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
       return;
     }
 
-    const created: CommunitySuggestion = {
-      id: `sug-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      methodId,
-      kind,
-      title: title.trim(),
-      url: check.normalizedUrl,
-      note: note.trim(),
-      author: author.trim(),
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-
-    onSaveSuggestion(created);
-    setSavedItem(created);
+    setSubmitting(true);
     setErrors({});
+    try {
+      const created = await onSubmitSuggestion({
+        ...draft,
+        title: title.trim(),
+        url: check.normalizedUrl,
+        note: note.trim(),
+        author: author.trim(),
+      });
+      setSavedItem(created);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -140,7 +142,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
                 Föreslå förbättring eller videolänk
               </h2>
               <p className="text-xs text-stone-500 truncate">
-                Sparas lokalt direkt och förbereds för projektets GitHub-sida
+                Registreras direkt på webbplatsen — inget GitHub-konto behövs
               </p>
             </div>
           </div>
@@ -164,12 +166,14 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
                 </div>
                 <div>
                   <h3 className="font-display text-base font-bold text-stone-900">
-                    Ditt förslag är sparat och klart att skickas
+                    {savedItem.syncedToServer
+                      ? 'Ditt förslag är registrerat i databasen!'
+                      : 'Ditt förslag är sparat lokalt i webbläsaren'}
                   </h3>
                   <p className="mt-1 text-xs text-stone-600 leading-relaxed">
-                    Länken och tipset visas nu direkt i din webbläsare under vald metod. För att
-                    andra besökare också ska få ta del av det kan du skicka förslaget direkt till
-                    projektets GitHub-sida med ett klick.
+                    {savedItem.syncedToServer
+                      ? 'Tipset har skickats in för granskning utan krav på inloggning. Det syns redan nu i din webbläsare och visas för alla besökare så snart administratören har godkänt det.'
+                      : 'Databasen på servern är inte kopplad ännu, så förslaget sparades lokalt i din webbläsare. Du kan även skicka det till GitHub eller kopiera texten nedan.'}
                   </p>
                 </div>
               </div>
@@ -185,15 +189,25 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#134E4A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0F3F3C] transition-colors whitespace-nowrap"
-                >
-                  <span>Skicka förslaget till GitHub</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                {savedItem.syncedToServer ? (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#134E4A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0F3F3C] transition-colors cursor-pointer"
+                  >
+                    Klar
+                  </button>
+                ) : (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#134E4A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0F3F3C] transition-colors whitespace-nowrap"
+                  >
+                    <span>Skicka förslaget till GitHub</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
 
                 <button
                   type="button"
@@ -205,7 +219,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 text-xs">
                 <button
                   type="button"
                   onClick={handleResetForAnother}
@@ -213,13 +227,25 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
                 >
                   Lägg till ett förslag till
                 </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="text-stone-600 hover:text-stone-900 font-medium cursor-pointer"
-                >
-                  Klar
-                </button>
+                {savedItem.syncedToServer ? (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-stone-600 hover:text-[#134E4A] hover:underline"
+                  >
+                    <span>Skicka även via GitHub</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="text-stone-600 hover:text-stone-900 font-medium cursor-pointer"
+                  >
+                    Klar
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -369,9 +395,10 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#134E4A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0F3F3C] transition-colors cursor-pointer"
+                  disabled={submitting}
+                  className="rounded-lg bg-[#134E4A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0F3F3C] disabled:opacity-60 transition-colors cursor-pointer"
                 >
-                  Spara & förbered förslag
+                  {submitting ? 'Skickar förslag...' : 'Skicka in förslag'}
                 </button>
               </div>
             </form>

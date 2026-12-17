@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_METHODS } from '../data/methods';
+import { ALL_METHODS } from '../data/methods.ts';
 import {
   buildGitHubIssueUrl,
   formatSuggestionText,
   GITHUB_REPO_URL,
+  mergeSuggestions,
   normalizeSafeHttpUrl,
+  parseServerSuggestionPayload,
   validateSuggestionDraft,
-} from './suggestions';
+} from './suggestions.ts';
 
 test('normalizeSafeHttpUrl accepts http/https and rejects unsafe protocols', () => {
   assert.equal(normalizeSafeHttpUrl(''), '');
@@ -92,3 +94,82 @@ test('formatSuggestionText builds readable plain-text summary for clipboard shar
   assert.ok(text.includes('Förbättringstips'));
   assert.ok(text.includes('Kolla alltid tätningslisterna i oktober innan frosten.'));
 });
+
+test('parseServerSuggestionPayload sanitizes input and rejects invalid types or methods', () => {
+  const allowed = new Set(ALL_METHODS.map((m) => m.id));
+  const badMethod = parseServerSuggestionPayload(
+    {
+      methodId: 'unknown-method',
+      kind: 'tip',
+      title: 'Hej',
+      url: '',
+      note: 'Bra tips om tätning för fönster.',
+      author: 'Erik',
+    },
+    allowed
+  );
+  assert.equal(badMethod.ok, false);
+
+  const valid = parseServerSuggestionPayload(
+    {
+      methodId: 'seal-epdm-tape',
+      kind: 'tip',
+      title: '  Rengör med T-Röd  ',
+      url: '',
+      note: '  Torka karmen noggrant innan tejpen sätts på plats. ',
+      author: '  Erik ',
+    },
+    allowed
+  );
+  assert.equal(valid.ok, true);
+  assert.equal(valid.draft?.title, 'Rengör med T-Röd');
+  assert.equal(valid.draft?.author, 'Erik');
+});
+
+test('mergeSuggestions deduplicates by id and keeps approved items prioritized', () => {
+  const merged = mergeSuggestions(
+    [
+      {
+        id: 'tip-1',
+        methodId: 'seal-epdm-tape',
+        kind: 'tip',
+        title: 'Server approved',
+        url: '',
+        note: 'Server tip text',
+        author: 'A',
+        createdAt: '2026-12-17',
+        status: 'approved',
+      },
+    ],
+    [
+      {
+        id: 'tip-1',
+        methodId: 'seal-epdm-tape',
+        kind: 'tip',
+        title: 'Local stale pending copy',
+        url: '',
+        note: 'Server tip text',
+        author: 'A',
+        createdAt: '2026-12-17',
+        status: 'pending',
+      },
+      {
+        id: 'tip-2',
+        methodId: 'general',
+        kind: 'tip',
+        title: 'Local pending',
+        url: '',
+        note: 'Waiting for approval',
+        author: 'B',
+        createdAt: '2026-12-17',
+        status: 'pending',
+      },
+    ]
+  );
+
+  assert.equal(merged.length, 2);
+  const tip1 = merged.find((item) => item.id === 'tip-1');
+  assert.equal(tip1?.status, 'approved');
+  assert.equal(tip1?.title, 'Server approved');
+});
+

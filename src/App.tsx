@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminReviewModal } from './components/AdminReviewModal';
 import { Header } from './components/Header';
 import { HeroAndChoices } from './components/HeroAndChoices';
 import { MethodCatalog } from './components/MethodCatalog';
@@ -20,7 +21,11 @@ import {
   filterMethods,
   sortMethods,
 } from './utils/planner';
-import { CommunitySuggestion } from './utils/suggestions';
+import {
+  CommunitySuggestion,
+  mergeSuggestions,
+  SuggestionDraft,
+} from './utils/suggestions';
 
 const STORAGE_KEY = 'draftproof_diy_plan_sv_v1';
 
@@ -84,11 +89,31 @@ export default function App() {
   const [userSuggestions, setUserSuggestions] = useState<CommunitySuggestion[]>(
     initial.userSuggestions
   );
+  const [approvedSuggestions, setApprovedSuggestions] = useState<CommunitySuggestion[]>([]);
 
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState<'default' | 'roi' | 'cost-asc' | 'difficulty'>('default');
   const [activeMethod, setActiveMethod] = useState<WindowMethod | null>(null);
   const [suggestMethodId, setSuggestMethodId] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminToken, setAdminToken] = useState('');
+
+  const loadApprovedSuggestions = useCallback(async () => {
+    try {
+      const res = await fetch('/api/suggestions');
+      if (!res.ok) return;
+      const json = (await res.json()) as { suggestions?: CommunitySuggestion[] };
+      if (Array.isArray(json.suggestions)) {
+        setApprovedSuggestions(json.suggestions);
+      }
+    } catch {
+      // Offline / static fallback: keep local suggestions only
+    }
+  }, []);
+
+  useEffect(() => {
+    loadApprovedSuggestions();
+  }, [loadApprovedSuggestions]);
 
   useEffect(() => {
     try {
@@ -105,6 +130,11 @@ export default function App() {
       // Ignore quota errors
     }
   }, [planIds, completedIds, windowCount, language, currency, userSuggestions]);
+
+  const combinedSuggestions = useMemo(
+    () => mergeSuggestions(approvedSuggestions, userSuggestions),
+    [approvedSuggestions, userSuggestions]
+  );
 
   // Compute category counts under current symptom/difficulty/budget/search filters (ignoring category tab)
   const categoryFilteredBase = useMemo(
@@ -171,6 +201,40 @@ export default function App() {
     setActiveMethod(visibleMethods[nextIdx]);
   };
 
+  const handleSubmitSuggestion = async (draft: SuggestionDraft): Promise<CommunitySuggestion> => {
+    try {
+      const res = await fetch('/api/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draft),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { suggestion?: CommunitySuggestion };
+        if (json.suggestion) {
+          setUserSuggestions((prev) => [json.suggestion!, ...prev]);
+          return json.suggestion;
+        }
+      }
+    } catch {
+      // Network or static fallback handled below
+    }
+
+    const localOnly: CommunitySuggestion = {
+      id: `sug-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      methodId: draft.methodId,
+      kind: draft.kind,
+      title: draft.title,
+      url: draft.url,
+      note: draft.note,
+      author: draft.author,
+      createdAt: new Date().toISOString().slice(0, 10),
+      status: 'pending',
+      syncedToServer: false,
+    };
+    setUserSuggestions((prev) => [localOnly, ...prev]);
+    return localOnly;
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-stone-900 flex flex-col">
       <Header
@@ -225,9 +289,10 @@ export default function App() {
         <ResourceLibrary
           language={language}
           allMethods={ALL_METHODS}
-          userSuggestions={userSuggestions}
+          userSuggestions={combinedSuggestions}
           onJumpToCategory={handleJumpToCategory}
           onOpenSuggest={(methodId) => setSuggestMethodId(methodId ?? 'general')}
+          onOpenAdmin={() => setAdminOpen(true)}
           onDeleteSuggestion={(id) =>
             setUserSuggestions((prev) => prev.filter((item) => item.id !== id))
           }
@@ -247,6 +312,13 @@ export default function App() {
             >
               Föreslå tips eller video
             </button>
+            <button
+              type="button"
+              onClick={() => setAdminOpen(true)}
+              className="font-medium text-stone-700 hover:text-[#134E4A] underline underline-offset-4 cursor-pointer"
+            >
+              Granska inskickade tips
+            </button>
             <a
               href="/assets/aistudio/DIY_Fonsterisolering_Guide_4c55d8ce.pdf"
               target="_blank"
@@ -265,7 +337,7 @@ export default function App() {
         language={language}
         currency={currency}
         inPlan={activeMethod ? planIds.includes(activeMethod.id) : false}
-        userSuggestions={userSuggestions}
+        userSuggestions={combinedSuggestions}
         onClose={() => setActiveMethod(null)}
         onTogglePlan={handleTogglePlan}
         onNavigate={handleNavigateModal}
@@ -280,7 +352,16 @@ export default function App() {
         initialMethodId={suggestMethodId ?? 'general'}
         allMethods={ALL_METHODS}
         onClose={() => setSuggestMethodId(null)}
-        onSaveSuggestion={(item) => setUserSuggestions((prev) => [item, ...prev])}
+        onSubmitSuggestion={handleSubmitSuggestion}
+      />
+
+      <AdminReviewModal
+        isOpen={adminOpen}
+        allMethods={ALL_METHODS}
+        adminToken={adminToken}
+        onSetAdminToken={setAdminToken}
+        onClose={() => setAdminOpen(false)}
+        onApprovedChanged={loadApprovedSuggestions}
       />
     </div>
   );

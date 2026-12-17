@@ -1,4 +1,4 @@
-import { WindowMethod } from '../types/windowGuide';
+import type { WindowMethod } from '../types/windowGuide.ts';
 
 export const METHODS_PART_1: WindowMethod[] = [
   // ======================== 1. DIAGNOSTIK: HITTA DRAGET FÖRST (1-7) ========================

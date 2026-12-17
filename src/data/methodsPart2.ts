@@ -1,4 +1,4 @@
-import { WindowMethod } from '../types/windowGuide';
+import type { WindowMethod } from '../types/windowGuide.ts';
 
 export const METHODS_PART_2: WindowMethod[] = [
   // ======================== 4. ÖVERDRAG: GARDINER, PERSIENNER OCH SKIVOR (30-37) ========================

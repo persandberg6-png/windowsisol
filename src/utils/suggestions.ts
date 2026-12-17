@@ -1,8 +1,9 @@
-import { WindowMethod } from '../types/windowGuide';
+import type { WindowMethod } from '../types/windowGuide.ts';
 
 export const GITHUB_REPO_URL = 'https://github.com/persandberg6-png/windowsisol';
 
 export type SuggestionKind = 'video' | 'tip' | 'correction';
+export type SuggestionStatus = 'pending' | 'approved';
 
 export interface CommunitySuggestion {
   id: string;
@@ -13,6 +14,8 @@ export interface CommunitySuggestion {
   note: string;
   author: string;
   createdAt: string;
+  status?: SuggestionStatus;
+  syncedToServer?: boolean;
 }
 
 export interface SuggestionDraft {
@@ -143,3 +146,92 @@ export function buildGitHubIssueUrl(
   const cleanBase = repoUrl.replace(/\/+$/, '');
   return `${cleanBase}/issues/new?${params.toString()}`;
 }
+
+export interface ServerPayloadParseResult {
+  ok: boolean;
+  error?: string;
+  draft?: SuggestionDraft;
+}
+
+export function parseServerSuggestionPayload(
+  raw: unknown,
+  allowedMethodIds?: ReadonlySet<string>
+): ServerPayloadParseResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'Ogiltig JSON-begäran.' };
+  }
+
+  const record = raw as Record<string, unknown>;
+  const kind = record.kind;
+  if (kind !== 'video' && kind !== 'tip' && kind !== 'correction') {
+    return { ok: false, error: 'Ogiltig förslagstyp.' };
+  }
+
+  const methodIdRaw = typeof record.methodId === 'string' ? record.methodId.trim() : '';
+  if (!methodIdRaw || methodIdRaw.length > 64 || !/^[a-z0-9-]+$/i.test(methodIdRaw)) {
+    return { ok: false, error: 'Ogiltigt metod-ID.' };
+  }
+  if (allowedMethodIds && methodIdRaw !== 'general' && !allowedMethodIds.has(methodIdRaw)) {
+    return { ok: false, error: 'Vald metod finns inte i guiden.' };
+  }
+
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const url = typeof record.url === 'string' ? record.url.trim() : '';
+  const note = typeof record.note === 'string' ? record.note.trim() : '';
+  const author = typeof record.author === 'string' ? record.author.trim() : '';
+
+  if (note.length > 1500) {
+    return { ok: false, error: 'Beskrivningen får vara högst 1 500 tecken.' };
+  }
+  if (url.length > 500) {
+    return { ok: false, error: 'Webbadressen är för lång (max 500 tecken).' };
+  }
+  if (author.length > 60) {
+    return { ok: false, error: 'Namnet får vara högst 60 tecken.' };
+  }
+
+  const draft: SuggestionDraft = {
+    methodId: methodIdRaw,
+    kind,
+    title,
+    url,
+    note,
+    author,
+  };
+
+  const validated = validateSuggestionDraft(draft);
+  if (!validated.valid) {
+    const firstError =
+      validated.errors.url || validated.errors.note || validated.errors.title || 'Ogiltiga fält.';
+    return { ok: false, error: firstError };
+  }
+
+  return {
+    ok: true,
+    draft: {
+      ...draft,
+      url: validated.normalizedUrl,
+    },
+  };
+}
+
+export function mergeSuggestions(
+  serverApproved: CommunitySuggestion[],
+  localPersonal: CommunitySuggestion[]
+): CommunitySuggestion[] {
+  const byId = new Map<string, CommunitySuggestion>();
+
+  for (const item of serverApproved) {
+    byId.set(item.id, { ...item, status: 'approved', syncedToServer: true });
+  }
+
+  for (const item of localPersonal) {
+    const existing = byId.get(item.id);
+    if (!existing) {
+      byId.set(item.id, item);
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+

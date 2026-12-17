@@ -311,57 +311,75 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
                   ))}
                 </div>
 
-                {/* User's saved custom links & notes for this method */}
+                {/* Community approved & personal saved links/notes for this method */}
                 {userSuggestions.filter((s) => s.methodId === method.id).length > 0 && (
                   <div className="mt-4 pt-3 border-t border-stone-100 space-y-2">
                     <p className="text-xs font-semibold text-stone-700">
-                      Dina egna sparade tips & länkar
+                      Tips & länkar från besökare
                     </p>
                     {userSuggestions
                       .filter((s) => s.methodId === method.id)
-                      .map((item) => (
-                        <div
-                          key={item.id}
-                          className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-stone-900">
-                              {item.title || getSuggestionKindLabel(item.kind)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteSuggestion(item.id)}
-                              aria-label={`Ta bort förslag ${item.title || item.note.slice(0, 20)}`}
-                              className="text-stone-400 hover:text-red-700 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
+                      .map((item) => {
+                        const isApproved = item.status === 'approved';
+                        const statusLabel = isApproved
+                          ? 'Publicerad'
+                          : item.syncedToServer
+                            ? 'Inväntar granskning'
+                            : 'Sparat lokalt';
+
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-semibold text-stone-900">
+                                {item.title || getSuggestionKindLabel(item.kind)}
+                              </span>
+                              {!isApproved && (
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteSuggestion(item.id)}
+                                  aria-label={`Ta bort förslag ${item.title || item.note.slice(0, 20)}`}
+                                  className="text-stone-400 hover:text-red-700 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                            {item.url && (
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-[#134E4A] font-medium hover:underline break-all"
+                              >
+                                <span>{item.url}</span>
+                                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              </a>
+                            )}
+                            <p className="mt-1 text-stone-700 leading-snug">{item.note}</p>
+                            <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500">
+                              <span>
+                                {item.author ? `Av ${item.author}` : item.createdAt} ·{' '}
+                                <span className={isApproved ? 'font-semibold text-[#134E4A]' : ''}>
+                                  {statusLabel}
+                                </span>
+                              </span>
+                              {!isApproved && (
+                                <a
+                                  href={buildGitHubIssueUrl(item, allMethods, GITHUB_REPO_URL)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-[#134E4A] hover:underline"
+                                >
+                                  Skicka via GitHub →
+                                </a>
+                              )}
+                            </div>
                           </div>
-                          {item.url && (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-1 inline-flex items-center gap-1 text-[#134E4A] font-medium hover:underline break-all"
-                            >
-                              <span>{item.url}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            </a>
-                          )}
-                          <p className="mt-1 text-stone-700 leading-snug">{item.note}</p>
-                          <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500">
-                            <span>{item.author ? `Av ${item.author}` : item.createdAt}</span>
-                            <a
-                              href={buildGitHubIssueUrl(item, allMethods, GITHUB_REPO_URL)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-semibold text-[#134E4A] hover:underline"
-                            >
-                              Skicka till GitHub →
-                            </a>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 )}
               </div>

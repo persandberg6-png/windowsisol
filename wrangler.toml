@@ -1,0 +1,14 @@
+# Cloudflare Pages configuration for DraftProof (pages_build_output_dir = "dist")
+# After creating a D1 database in Cloudflare Dashboard -> Workers & Pages -> D1:
+#   1. Replace <YOUR_D1_DATABASE_ID> below (or bind DB in Cloudflare Pages Dashboard -> Settings -> Bindings)
+#   2. Add ADMIN_SECRET in Cloudflare Pages -> Settings -> Environment variables
+
+name = "windowsisol"
+compatibility_date = "2025-11-01"
+pages_build_output_dir = "dist"
+
+# Uncomment and fill in your database_id if managing bindings via wrangler.toml:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "draftproof-tips"
+# database_id = "<YOUR_D1_DATABASE_ID>"
