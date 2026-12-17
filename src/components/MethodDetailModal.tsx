@@ -5,33 +5,49 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  MessageSquarePlus,
   Plus,
+  Trash2,
   Wrench,
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/categoriesAndPlans';
 import { Currency, Language, WindowMethod } from '../types/windowGuide';
 import { formatCostRange } from '../utils/planner';
+import {
+  buildGitHubIssueUrl,
+  CommunitySuggestion,
+  getSuggestionKindLabel,
+  GITHUB_REPO_URL,
+} from '../utils/suggestions';
 import { DiyDiagram } from './DiyDiagram';
 
 interface MethodDetailModalProps {
   method: WindowMethod | null;
+  allMethods: WindowMethod[];
   language: Language;
   currency: Currency;
   inPlan: boolean;
+  userSuggestions: CommunitySuggestion[];
   onClose: () => void;
   onTogglePlan: (id: string) => void;
   onNavigate: (direction: 'prev' | 'next') => void;
+  onOpenSuggest: (methodId: string) => void;
+  onDeleteSuggestion: (id: string) => void;
 }
 
 export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
   method,
+  allMethods,
   language,
   currency,
   inPlan,
+  userSuggestions,
   onClose,
   onTogglePlan,
   onNavigate,
+  onOpenSuggest,
+  onDeleteSuggestion,
 }) => {
   useEffect(() => {
     if (!method) return;
@@ -256,11 +272,20 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
 
               {/* External DIY Videos & Diagram Links */}
               <div className="rounded-xl border border-stone-200 bg-white p-5">
-                <h3 className="font-display text-base font-bold text-stone-900">
-                  {language === 'sv'
-                    ? 'Videoguider & ritningslänkar'
-                    : 'DIY Video & Diagram Links'}
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-stone-900">
+                    Videoguider & ritningslänkar
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => onOpenSuggest(method.id)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#134E4A] px-2.5 py-1 text-[11px] font-semibold text-[#134E4A] hover:bg-[#134E4A] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <MessageSquarePlus className="h-3 w-3" aria-hidden="true" />
+                    <span>Föreslå video / tips</span>
+                  </button>
+                </div>
+
                 <div className="mt-3 space-y-2.5">
                   {method.resources.map((res, idx) => (
                     <a
@@ -285,6 +310,60 @@ export const MethodDetailModal: React.FC<MethodDetailModalProps> = ({
                     </a>
                   ))}
                 </div>
+
+                {/* User's saved custom links & notes for this method */}
+                {userSuggestions.filter((s) => s.methodId === method.id).length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-stone-100 space-y-2">
+                    <p className="text-xs font-semibold text-stone-700">
+                      Dina egna sparade tips & länkar
+                    </p>
+                    {userSuggestions
+                      .filter((s) => s.methodId === method.id)
+                      .map((item) => (
+                        <div
+                          key={item.id}
+                          className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-stone-900">
+                              {item.title || getSuggestionKindLabel(item.kind)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteSuggestion(item.id)}
+                              aria-label={`Ta bort förslag ${item.title || item.note.slice(0, 20)}`}
+                              className="text-stone-400 hover:text-red-700 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                          {item.url && (
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 inline-flex items-center gap-1 text-[#134E4A] font-medium hover:underline break-all"
+                            >
+                              <span>{item.url}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            </a>
+                          )}
+                          <p className="mt-1 text-stone-700 leading-snug">{item.note}</p>
+                          <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500">
+                            <span>{item.author ? `Av ${item.author}` : item.createdAt}</span>
+                            <a
+                              href={buildGitHubIssueUrl(item, allMethods, GITHUB_REPO_URL)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-[#134E4A] hover:underline"
+                            >
+                              Skicka till GitHub →
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

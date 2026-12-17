@@ -5,6 +5,7 @@ import { MethodCatalog } from './components/MethodCatalog';
 import { MethodDetailModal } from './components/MethodDetailModal';
 import { PhasePlanView } from './components/PhasePlanView';
 import { ResourceLibrary } from './components/ResourceLibrary';
+import { SuggestionModal } from './components/SuggestionModal';
 import { PHASE_PLAN } from './data/categoriesAndPlans';
 import { ALL_METHODS } from './data/methods';
 import {
@@ -19,6 +20,7 @@ import {
   filterMethods,
   sortMethods,
 } from './utils/planner';
+import { CommunitySuggestion } from './utils/suggestions';
 
 const STORAGE_KEY = 'draftproof_diy_plan_sv_v1';
 
@@ -37,6 +39,7 @@ interface PersistedState {
   windowCount: number;
   language: Language;
   currency: Currency;
+  userSuggestions: CommunitySuggestion[];
 }
 
 function loadPersistedState(): PersistedState {
@@ -54,6 +57,7 @@ function loadPersistedState(): PersistedState {
         language: 'sv',
         currency:
           parsed.currency === 'USD' || parsed.currency === 'EUR' ? parsed.currency : 'SEK',
+        userSuggestions: Array.isArray(parsed.userSuggestions) ? parsed.userSuggestions : [],
       };
     }
   } catch {
@@ -65,6 +69,7 @@ function loadPersistedState(): PersistedState {
     windowCount: 4,
     language: 'sv',
     currency: 'SEK',
+    userSuggestions: [],
   };
 }
 
@@ -76,10 +81,14 @@ export default function App() {
   const [planIds, setPlanIds] = useState<string[]>(initial.planIds);
   const [completedIds, setCompletedIds] = useState<string[]>(initial.completedIds);
   const [windowCount, setWindowCount] = useState<number>(initial.windowCount);
+  const [userSuggestions, setUserSuggestions] = useState<CommunitySuggestion[]>(
+    initial.userSuggestions
+  );
 
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState<'default' | 'roi' | 'cost-asc' | 'difficulty'>('default');
   const [activeMethod, setActiveMethod] = useState<WindowMethod | null>(null);
+  const [suggestMethodId, setSuggestMethodId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -89,12 +98,13 @@ export default function App() {
         windowCount,
         language,
         currency,
+        userSuggestions,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore quota errors
     }
-  }, [planIds, completedIds, windowCount, language, currency]);
+  }, [planIds, completedIds, windowCount, language, currency, userSuggestions]);
 
   // Compute category counts under current symptom/difficulty/budget/search filters (ignoring category tab)
   const categoryFilteredBase = useMemo(
@@ -214,36 +224,63 @@ export default function App() {
 
         <ResourceLibrary
           language={language}
+          allMethods={ALL_METHODS}
+          userSuggestions={userSuggestions}
           onJumpToCategory={handleJumpToCategory}
+          onOpenSuggest={(methodId) => setSuggestMethodId(methodId ?? 'general')}
+          onDeleteSuggestion={(id) =>
+            setUserSuggestions((prev) => prev.filter((item) => item.id !== id))
+          }
         />
       </main>
 
       <footer className="border-t border-stone-200 bg-white py-8">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone-500">
           <p>
-            {language === 'sv'
-              ? 'DraftProof DIY-handbok · Baserad på Fönsterisolering och dragtätning – DIY-guide (55 metoder, SEK 2025–2026).'
-              : 'DraftProof DIY Field Manual · Complete 55-method guide based on Nordic retail material pricing (SEK 2025–2026).'}
+            DraftProof DIY-handbok · Baserad på Fönsterisolering och dragtätning – DIY-guide (55 metoder, SEK 2025–2026).
           </p>
-          <a
-            href="/assets/aistudio/DIY_Fonsterisolering_Guide_4c55d8ce.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-stone-700 hover:text-[#134E4A] underline underline-offset-4"
-          >
-            {language === 'sv' ? 'Visa PDF-original' : 'View Source PDF'}
-          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setSuggestMethodId('general')}
+              className="font-medium text-stone-700 hover:text-[#134E4A] underline underline-offset-4 cursor-pointer"
+            >
+              Föreslå tips eller video
+            </button>
+            <a
+              href="/assets/aistudio/DIY_Fonsterisolering_Guide_4c55d8ce.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-stone-700 hover:text-[#134E4A] underline underline-offset-4"
+            >
+              Visa PDF-original
+            </a>
+          </div>
         </div>
       </footer>
 
       <MethodDetailModal
         method={activeMethod}
+        allMethods={ALL_METHODS}
         language={language}
         currency={currency}
         inPlan={activeMethod ? planIds.includes(activeMethod.id) : false}
+        userSuggestions={userSuggestions}
         onClose={() => setActiveMethod(null)}
         onTogglePlan={handleTogglePlan}
         onNavigate={handleNavigateModal}
+        onOpenSuggest={(methodId) => setSuggestMethodId(methodId)}
+        onDeleteSuggestion={(id) =>
+          setUserSuggestions((prev) => prev.filter((item) => item.id !== id))
+        }
+      />
+
+      <SuggestionModal
+        isOpen={suggestMethodId !== null}
+        initialMethodId={suggestMethodId ?? 'general'}
+        allMethods={ALL_METHODS}
+        onClose={() => setSuggestMethodId(null)}
+        onSaveSuggestion={(item) => setUserSuggestions((prev) => [item, ...prev])}
       />
     </div>
   );
